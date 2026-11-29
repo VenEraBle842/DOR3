@@ -19,10 +19,35 @@ struct EdgePositions {
 
 template <VertexDataType TData, class TWeight, class Compare>
     requires std::strict_weak_order<Compare, const TWeight&, const TWeight&>
+bool compareSpanningEdges(const WeightedUndirectedGraph<TData, TWeight>& graph,
+    const EdgePositions& first,
+    const EdgePositions& second,
+    Compare& compare) {
+    const auto& left = graph.weight(first.id)->get();
+    const auto& right = graph.weight(second.id)->get();
+    if (compare(left, right))
+        return true;
+    if (compare(right, left))
+        return false;
+    return first.id < second.id;
+}
+
+template <VertexDataType TData, class TWeight, class Compare>
+    requires std::strict_weak_order<Compare, const TWeight&, const TWeight&>
 Result<ArraySequence<EdgePositions>> prepareSpanningEdges(
     const WeightedUndirectedGraph<TData, TWeight>& graph,
     const ArraySequence<VertexId>& vertexIds,
     Compare compare) {
+    const auto graphVertexIds = graph.vertexIds();
+    if (vertexIds.size() != graphVertexIds.size()) {
+        return failure(GraphErrorCode::InvalidParameters, "Vertex IDs must match the graph.");
+    }
+    for (std::size_t i = 0; i < graphVertexIds.size(); ++i) {
+        if (vertexIds[i] != graphVertexIds[i]) {
+            return failure(GraphErrorCode::InvalidParameters,
+                "Vertex IDs must match the graph in ascending order.");
+        }
+    }
     ArraySequence<EdgePositions> edges;
     auto reserved = edges.reserve(graph.edgeCount());
     if (!reserved)
@@ -41,13 +66,7 @@ Result<ArraySequence<EdgePositions>> prepareSpanningEdges(
             .value();
     }
     heapSort(edges, [&](const EdgePositions& first, const EdgePositions& second) {
-        const auto& left = graph.weight(first.id)->get();
-        const auto& right = graph.weight(second.id)->get();
-        if (compare(left, right))
-            return true;
-        if (compare(right, left))
-            return false;
-        return first.id < second.id;
+        return compareSpanningEdges(graph, first, second, compare);
     });
     return edges;
 }
@@ -112,13 +131,7 @@ Result<void> validateMinimumSpanningForest(const WeightedUndirectedGraph<TData, 
     if (!edges)
         return std::unexpected(edges.error());
     heapSort(selected, [&](const EdgePositions& first, const EdgePositions& second) {
-        const auto& left = graph.weight(first.id)->get();
-        const auto& right = graph.weight(second.id)->get();
-        if (compare(left, right))
-            return true;
-        if (compare(right, left))
-            return false;
-        return first.id < second.id;
+        return compareSpanningEdges(graph, first, second, compare);
     });
     // Для каждого исходного ребра должен существовать путь из выбранных ребер
     // с весами не больше его веса; это проверяет покрытие компонент и минимальность

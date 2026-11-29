@@ -18,6 +18,64 @@ TEST(DisjointSet, MergesComponentsAndCompressesPaths) {
     EXPECT_EQ(sets.componentCount(), 3);
 }
 
+TEST(SpanningForest, PreparationRequiresTheExactSortedVertexIdsIncludingIsolatedVertices) {
+    WeightedUndirectedGraph<int, int> graph;
+    for (const VertexId id : {4u, 100u, 700u, 900u})
+        ASSERT_TRUE(graph.addVertexWithId(id, 0));
+    ASSERT_TRUE(graph.addEdge(4, 100, 2));
+    ASSERT_TRUE(graph.addEdge(100, 700, 1));
+
+    const ArraySequence<VertexId> invalidLists[] = {
+        {},
+        {4, 100, 700},
+        {4, 100, 900},
+        {4, 100, 700, 901},
+        {4, 100, 700, 700},
+        {100, 4, 700, 900},
+        {4, 100, 700, 900, 1000}};
+    std::size_t caseIndex = 0;
+    for (const auto& ids : invalidLists) {
+        SCOPED_TRACE(caseIndex++);
+        auto prepared = prepareSpanningEdges(graph, ids, std::less<int>{});
+        ASSERT_FALSE(prepared);
+        EXPECT_EQ(prepared.error().code, GraphErrorCode::InvalidParameters);
+    }
+    EXPECT_EQ(graph.vertexCount(), 4);
+    EXPECT_EQ(graph.edgeCount(), 2);
+    EXPECT_EQ(graph.weight(0)->get(), 2);
+    EXPECT_EQ(graph.weight(1)->get(), 1);
+
+    auto prepared = prepareSpanningEdges(graph, graph.vertexIds(), std::less<int>{});
+    ASSERT_TRUE(prepared);
+    ASSERT_EQ(prepared->size(), 2);
+    EXPECT_EQ((*prepared)[0].id, 1);
+    EXPECT_EQ((*prepared)[0].firstPosition, 1);
+    EXPECT_EQ((*prepared)[0].secondPosition, 2);
+    EXPECT_EQ((*prepared)[1].id, 0);
+
+    WeightedUndirectedGraph<int, int> empty;
+    auto emptyEdges = prepareSpanningEdges(empty, {}, std::less<int>{});
+    ASSERT_TRUE(emptyEdges);
+    EXPECT_TRUE(emptyEdges->empty());
+}
+
+TEST(SpanningForest, CustomWeightOrderAndEqualWeightTieBreakingAgreeWithValidation) {
+    WeightedUndirectedGraph<int, int> graph;
+    for (int i = 0; i < 3; ++i)
+        ASSERT_TRUE(graph.addVertex(i));
+    ASSERT_TRUE(graph.addEdge(0, 1, 1));
+    ASSERT_TRUE(graph.addEdge(1, 2, 3));
+    ASSERT_TRUE(graph.addEdge(0, 2, 3));
+
+    auto forest = findMinimumSpanningForest(graph, std::greater<int>{});
+    ASSERT_TRUE(forest);
+    ASSERT_EQ(forest->edgeIds.size(), 2);
+    EXPECT_EQ(forest->edgeIds[0], 1);
+    EXPECT_EQ(forest->edgeIds[1], 2);
+    EXPECT_TRUE(validateMinimumSpanningForest(graph, *forest, std::greater<int>{}));
+    EXPECT_FALSE(validateMinimumSpanningForest(graph, *forest));
+}
+
 TEST(SpanningForest, EmptyIsolatedAndDisconnectedGraphs) {
     WeightedUndirectedGraph<int, int> graph;
     auto empty = findMinimumSpanningForest(graph);
