@@ -22,9 +22,8 @@ struct BenchmarkResult {
 
 Result<ArraySequence<BenchmarkResult>> compareAlgorithms(
     const Graph& graph, std::size_t repetitionCount = BenchmarkDefaults::repetitionCount);
-Result<ArraySequence<BenchmarkResult>> compareSizeSeries(
-    const GenerationParameters& parameters,
+Result<ArraySequence<BenchmarkResult>> compareSizeSeries(const GenerationParameters& parameters,
     std::size_t seriesPointCount = BenchmarkDefaults::seriesPointCount,
     std::size_t repetitionCount = BenchmarkDefaults::repetitionCount);
-Result<void> exportBenchmark(const ArraySequence<BenchmarkResult>& rows,
-                             const std::filesystem::path& path);
+Result<void> exportBenchmarkCsv(
+    const ArraySequence<BenchmarkResult>& rows, const std::filesystem::path& path);

@@ -15,7 +15,8 @@ static void writeCsvField(std::ostream& output, std::string_view value) {
     }
     output << '"';
     for (const auto character : value) {
-        if (character == '"') output << '"';
+        if (character == '"')
+            output << '"';
         output << character;
     }
     output << '"';
@@ -24,13 +25,14 @@ static void writeCsvField(std::ostream& output, std::string_view value) {
 static Result<void> validateRepetitionCount(std::size_t repetitionCount) {
     if (repetitionCount == 0 || repetitionCount > ApplicationLimits::maxRepetitionCount) {
         return failure(GraphErrorCode::InvalidParameters,
-                       "Repetitions must be 1.." +
-                           std::to_string(ApplicationLimits::maxRepetitionCount) + ".");
+            "Repetitions must be 1.." + std::to_string(ApplicationLimits::maxRepetitionCount) +
+                ".");
     }
     return {};
 }
 
-Result<ArraySequence<BenchmarkResult>> compareAlgorithms(const Graph& graph, std::size_t repetitionCount) {
+Result<ArraySequence<BenchmarkResult>> compareAlgorithms(
+    const Graph& graph, std::size_t repetitionCount) {
     auto repetitionValidation = validateRepetitionCount(repetitionCount);
     if (!repetitionValidation) {
         return std::unexpected(repetitionValidation.error());
@@ -57,31 +59,33 @@ Result<ArraySequence<BenchmarkResult>> compareAlgorithms(const Graph& graph, std
             if (!checked) {
                 return std::unexpected(checked.error());
             }
-            auto appended = samples.push_back(std::chrono::duration<double, std::micro>(stop - start).count());
-            if (!appended) return failure(appended.error());
+            auto appended =
+                samples.push_back(std::chrono::duration<double, std::micro>(stop - start).count());
+            if (!appended)
+                return failure(appended.error());
         }
         heapSort(samples);
         const auto middle = repetitionCount / 2;
         const double median =
             repetitionCount % 2 ? samples[middle] : (samples[middle - 1] + samples[middle]) / 2;
         auto appended = rows.push_back({graph.vertexCount(),
-                        graph.edgeCount(),
-                        algorithm.id,
-                        median,
-                        warmup->colorCount,
-                        repetitionCount,
-                        "Current graph",
-                        0,
-                        0});
-        if (!appended) return failure(appended.error());
+            graph.edgeCount(),
+            algorithm.id,
+            median,
+            warmup->colorCount,
+            repetitionCount,
+            "Current graph",
+            0,
+            0});
+        if (!appended)
+            return failure(appended.error());
     }
     return rows;
 }
 
-Result<ArraySequence<BenchmarkResult>>
-compareSizeSeries(const GenerationParameters& parameters,
-                  std::size_t seriesPointCount,
-                  std::size_t repetitionCount) {
+Result<ArraySequence<BenchmarkResult>> compareSizeSeries(const GenerationParameters& parameters,
+    std::size_t seriesPointCount,
+    std::size_t repetitionCount) {
     auto repetitionValidation = validateRepetitionCount(repetitionCount);
     if (!repetitionValidation) {
         return std::unexpected(repetitionValidation.error());
@@ -93,9 +97,9 @@ compareSizeSeries(const GenerationParameters& parameters,
     if (seriesPointCount == 0 || seriesPointCount > ApplicationLimits::maxSeriesPointCount ||
         parameters.vertexCount < seriesPointCount) {
         return failure(GraphErrorCode::InvalidParameters,
-                       "Use 1.." + std::to_string(ApplicationLimits::maxSeriesPointCount) +
-                           " points and a maximum size between points and " +
-                           std::to_string(ApplicationLimits::maxGeneratedVertices) + ".");
+            "Use 1.." + std::to_string(ApplicationLimits::maxSeriesPointCount) +
+                " points and a maximum size between points and " +
+                std::to_string(ApplicationLimits::maxGeneratedVertices) + ".");
     }
     auto firstParameters = parameters;
     firstParameters.vertexCount = parameters.vertexCount / seriesPointCount;
@@ -121,14 +125,15 @@ compareSizeSeries(const GenerationParameters& parameters,
             row.seed = parameters.seed;
             row.edgeProbability = parameters.edgeProbability;
             auto appended = rows.push_back(std::move(row));
-            if (!appended) return failure(appended.error());
+            if (!appended)
+                return failure(appended.error());
         }
     }
     return rows;
 }
 
-Result<void> exportBenchmark(const ArraySequence<BenchmarkResult>& rows,
-                             const std::filesystem::path& path) {
+Result<void> exportBenchmarkCsv(
+    const ArraySequence<BenchmarkResult>& rows, const std::filesystem::path& path) {
     return writeFile(path, [&](std::ostream& output) -> Result<void> {
         output.imbue(std::locale::classic());
         output << "Vertices,Edges,Algorithm,MedianMicroseconds,Colors,Repetitions,Verified,"

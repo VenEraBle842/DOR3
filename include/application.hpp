@@ -46,6 +46,6 @@ public:
     Result<void> computeColoring(ColoringAlgorithm algorithm);
     Result<void> compareAlgorithms(std::size_t repetitionCount);
     Result<void> compareSizeSeries(const GenerationParameters& parameters,
-                                   std::size_t seriesPointCount,
-                                   std::size_t repetitionCount);
+        std::size_t seriesPointCount,
+        std::size_t repetitionCount);
 };

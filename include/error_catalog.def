@@ -5,6 +5,8 @@ DOR3_ERROR(MissingEdge, "This edge does not exist.", "Check the edge ID or both 
 DOR3_ERROR(InvalidParameters, "Invalid parameters.", "Check the specified values.")
 DOR3_ERROR(LimitExceeded, "The graph exceeds the application limits.", "Use fewer vertices or edges.")
 DOR3_ERROR(InvalidColoring, "The coloring is invalid.", "Recompute the coloring for the current graph.")
+DOR3_ERROR(InvalidWeight, "The weight must be finite.", "Use a finite number; negative and zero weights are allowed.")
+DOR3_ERROR(InvalidSpanningForest, "The spanning forest is invalid.", "Recompute the forest for the current weighted graph.")
 DOR3_ERROR(FileRead, "Cannot read graph file.", "Check the path and file format.")
 DOR3_ERROR(FileWrite, "Cannot save file.", "Check the path and directory permissions.")
 DOR3_ERROR(Unexpected, "Unexpected operation failure.", "Check available memory and try a smaller graph.")

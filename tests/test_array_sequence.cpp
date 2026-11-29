@@ -76,11 +76,15 @@ TEST(ArraySequence, GrowsGeometricallyAndPreservesValuesIncludingAliasedAppend) 
     for (int i = 0; i < 1000; ++i) {
         auto before = values.capacity();
         ASSERT_TRUE(values.push_back(std::to_string(i)));
-        if (before != values.capacity()) ++growths;
+        if (before != values.capacity())
+            ++growths;
     }
     EXPECT_LT(growths, 12);
-    for (int i = 0; i < 1000; ++i) EXPECT_EQ(values[static_cast<std::size_t>(i)], std::to_string(i));
-    while (values.size() < values.capacity()) { ASSERT_TRUE(values.push_back("padding")); }
+    for (int i = 0; i < 1000; ++i)
+        EXPECT_EQ(values[static_cast<std::size_t>(i)], std::to_string(i));
+    while (values.size() < values.capacity()) {
+        ASSERT_TRUE(values.push_back("padding"));
+    }
     ASSERT_TRUE(values.push_back(values[0]));
     EXPECT_EQ(values[values.size() - 1], "0");
 }
@@ -90,7 +94,8 @@ TEST(ArraySequence, InsertAndErasePreserveOrderAndCheckBounds) {
     ASSERT_TRUE(values.insert(0, 1));
     ASSERT_TRUE(values.insert(2, 3));
     ASSERT_TRUE(values.insert(values.size(), 5));
-    for (std::size_t i = 0; i < values.size(); ++i) EXPECT_EQ(values[i], i + 1);
+    for (std::size_t i = 0; i < values.size(); ++i)
+        EXPECT_EQ(values[i], i + 1);
     ASSERT_TRUE(values.erase(0));
     ASSERT_TRUE(values.erase(1));
     ASSERT_TRUE(values.erase(values.size() - 1));
@@ -138,7 +143,10 @@ TEST(ArraySequence, CopiesAreIndependentAndIterationUsesLogicalSize) {
     copy = source;
     ASSERT_TRUE(copy.reserve(30));
     int sum = 0;
-    for (auto& value : copy) { sum += value; ++value; }
+    for (auto& value : copy) {
+        sum += value;
+        ++value;
+    }
     EXPECT_EQ(sum, 6);
     EXPECT_EQ(source[0], 3);
     expectContainerError(source.at(3), ContainerErrorCode::IndexOutOfRange);
@@ -149,7 +157,8 @@ TEST(ArraySequence, CoexistsWithLegacyArrayAndBothHeapSortOverloads) {
     ArraySequence<int> current{3, 1, 2};
     heapSort(legacy);
     heapSort(current);
-    for (std::size_t i = 0; i < 3; ++i) EXPECT_EQ(current[i], legacy[i]);
+    for (std::size_t i = 0; i < 3; ++i)
+        EXPECT_EQ(current[i], legacy[i]);
     heapSort(current, std::greater<int>{});
     EXPECT_EQ(current[0], 3);
     ArraySequence<int> empty;
@@ -166,7 +175,7 @@ TEST(ContainerErrors, RecoverableFailuresPreserveContentsAndDescribeTheRequest) 
     EXPECT_NE(formatError(inserted.error()).find("Index 3"), std::string::npos);
     expectContainerError(values.erase(2), ContainerErrorCode::IndexOutOfRange);
     expectContainerError(values.reserve(std::numeric_limits<std::size_t>::max()),
-                         ContainerErrorCode::CapacityExceeded);
+        ContainerErrorCode::CapacityExceeded);
     EXPECT_EQ(values.size(), 2);
     EXPECT_EQ(values.capacity(), capacity);
     EXPECT_EQ(values[0], 4);
@@ -175,7 +184,7 @@ TEST(ContainerErrors, RecoverableFailuresPreserveContentsAndDescribeTheRequest) 
     dor3::DynamicArray<int> array(2);
     array[0] = 17;
     expectContainerError(array.resize(std::numeric_limits<std::size_t>::max()),
-                         ContainerErrorCode::CapacityExceeded);
+        ContainerErrorCode::CapacityExceeded);
     EXPECT_EQ(array.size(), 2);
     EXPECT_EQ(array[0], 17);
     const auto& constant = array;

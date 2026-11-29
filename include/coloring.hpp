@@ -14,21 +14,6 @@ enum class ColoringAlgorithm {
     Count
 };
 
-inline std::optional<std::size_t> findVertexPositionById(const ArraySequence<VertexId>& ids, VertexId id) {
-    std::size_t first = 0, last = ids.size();
-    while (first < last) {
-        const auto middle = first + (last - first) / 2;
-        if (ids[middle] < id) {
-            first = middle + 1;
-        }
-        else last = middle;
-    }
-    if (first == ids.size() || ids[first] != id) {
-        return std::nullopt;
-    }
-    return first;
-}
-
 struct ColoringResult {
     ArraySequence<VertexId> vertexIds;
     ArraySequence<std::size_t> colors;
@@ -48,11 +33,14 @@ template <class TGraph>
 concept ColorableGraph = requires(const TGraph& graph, VertexId id) {
     { graph.vertexCount() } -> std::convertible_to<std::size_t>;
     { graph.vertexIds() } -> std::same_as<ArraySequence<VertexId>>;
-    { graph.neighbors(id) } -> std::same_as<Result<std::reference_wrapper<const ArraySequence<AdjacencyEntry>>>>;
+    {
+        graph.neighbors(id)
+    } -> std::same_as<Result<std::reference_wrapper<const ArraySequence<AdjacencyEntry>>>>;
 };
 
 template <ColorableGraph TGraph>
-Result<ColoringResult> colorGraphGreedily(const TGraph& graph, ArraySequence<VertexId> processingOrder) {
+Result<ColoringResult> colorGraphGreedily(
+    const TGraph& graph, ArraySequence<VertexId> processingOrder) {
     const auto count = graph.vertexCount();
     if (processingOrder.size() != count) {
         return failure(GraphErrorCode::InvalidParameters, "Order must contain every vertex once.");
@@ -63,7 +51,8 @@ Result<ColoringResult> colorGraphGreedily(const TGraph& graph, ArraySequence<Ver
     for (const auto id : processingOrder) {
         auto position = findVertexPositionById(result.vertexIds, id);
         if (!position || seenVertices[*position]) {
-            return failure(GraphErrorCode::InvalidParameters, "Order must contain every vertex once.");
+            return failure(
+                GraphErrorCode::InvalidParameters, "Order must contain every vertex once.");
         }
         seenVertices[*position] = true;
     }
@@ -75,7 +64,8 @@ Result<ColoringResult> colorGraphGreedily(const TGraph& graph, ArraySequence<Ver
         const auto vertex = result.processingOrder[step];
         const auto& neighbors = graph.neighbors(vertex)->get();
         for (const auto& neighbor : neighbors) {
-            const auto color = result.colors[*findVertexPositionById(result.vertexIds, neighbor.neighborId)];
+            const auto color =
+                result.colors[*findVertexPositionById(result.vertexIds, neighbor.neighborId)];
             if (color != uncolored) {
                 marks[color] = step;
             }
@@ -99,19 +89,26 @@ Result<ColoringResult> colorGraphSequentially(const TGraph& graph) {
 
 template <ColorableGraph TGraph>
 Result<ColoringResult> colorGraphByDescendingDegree(const TGraph& graph) {
-    struct VertexDegree { VertexId vertexId; std::size_t degree; };
+    struct VertexDegree {
+        VertexId vertexId;
+        std::size_t degree;
+    };
+
     ArraySequence<VertexDegree> degrees;
     auto degreesReserved = degrees.reserve(graph.vertexCount());
-    if (!degreesReserved) return failure(degreesReserved.error());
+    if (!degreesReserved)
+        return failure(degreesReserved.error());
     // Все добавления ниже помещаются в заранее зарезервированный буфер.
     for (const auto id : graph.vertexIds())
         degrees.push_back({id, graph.neighbors(id)->get().size()}).value();
     heapSort(degrees, [](const VertexDegree& first, const VertexDegree& second) {
-        return first.degree != second.degree ? first.degree > second.degree : first.vertexId < second.vertexId;
+        return first.degree != second.degree ? first.degree > second.degree
+                                             : first.vertexId < second.vertexId;
     });
     ArraySequence<VertexId> order;
     auto orderReserved = order.reserve(graph.vertexCount());
-    if (!orderReserved) return failure(orderReserved.error());
+    if (!orderReserved)
+        return failure(orderReserved.error());
     for (const auto& entry : degrees) {
         order.push_back(entry.vertexId).value();
     }
@@ -163,7 +160,8 @@ Result<void> validateColoring(const TGraph& graph, const ColoringResult& result)
     ArraySequence<bool> seenVertices(count, false), usedColors(count, false);
     for (std::size_t i = 0; i < count; ++i) {
         if (result.vertexIds[i] != ids[i]) {
-            return failure(GraphErrorCode::InvalidColoring, "Result vertex IDs differ from graph IDs.");
+            return failure(
+                GraphErrorCode::InvalidColoring, "Result vertex IDs differ from graph IDs.");
         }
     }
     for (std::size_t i = 0; i < count; ++i) {
@@ -178,7 +176,8 @@ Result<void> validateColoring(const TGraph& graph, const ColoringResult& result)
         for (const auto& neighbor : neighbors) {
             auto target = findVertexPositionById(ids, neighbor.neighborId);
             if (!target || color == result.colors[*target]) {
-                return failure(GraphErrorCode::InvalidColoring, "Adjacent vertices have the same color.");
+                return failure(
+                    GraphErrorCode::InvalidColoring, "Adjacent vertices have the same color.");
             }
         }
     }

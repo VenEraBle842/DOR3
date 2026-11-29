@@ -8,13 +8,16 @@
 namespace {
 struct ThrowingMoveConstructor {
     ThrowingMoveConstructor() = default;
+
     ThrowingMoveConstructor(ThrowingMoveConstructor&&) noexcept(false) {}
+
     ThrowingMoveConstructor& operator=(ThrowingMoveConstructor&&) noexcept = default;
 };
 
 struct ThrowingMoveAssignment {
     ThrowingMoveAssignment() = default;
     ThrowingMoveAssignment(ThrowingMoveAssignment&&) noexcept = default;
+
     ThrowingMoveAssignment& operator=(ThrowingMoveAssignment&&) noexcept(false) {
         return *this;
     }
@@ -28,12 +31,14 @@ static_assert(AcceptedVertexData<int>);
 static_assert(AcceptedVertexData<std::string>);
 static_assert(!AcceptedVertexData<ThrowingMoveConstructor>);
 static_assert(!AcceptedVertexData<ThrowingMoveAssignment>);
-static_assert(std::same_as<decltype(std::declval<Graph&>().addVertex(VertexData{})), Result<VertexId>>);
+static_assert(
+    std::same_as<decltype(std::declval<Graph&>().addVertex(VertexData{})), Result<VertexId>>);
 
 struct MoveOnlyVertexData {
     std::unique_ptr<int> value;
 
     explicit MoveOnlyVertexData(int initialValue) : value(std::make_unique<int>(initialValue)) {}
+
     MoveOnlyVertexData(MoveOnlyVertexData&&) noexcept = default;
     MoveOnlyVertexData& operator=(MoveOnlyVertexData&&) noexcept = default;
 };
@@ -54,7 +59,9 @@ struct ThrowingDefaultData {
             --defaultsBeforeFailure;
         }
     }
+
     explicit ThrowingDefaultData(int initialValue) : value(initialValue) {}
+
     ThrowingDefaultData(ThrowingDefaultData&&) noexcept = default;
     ThrowingDefaultData& operator=(ThrowingDefaultData&&) noexcept = default;
 };
@@ -165,14 +172,14 @@ TEST(Coloring, KnownTopologiesAndEmptyGraph) {
         EXPECT_EQ(result->colorCount, 0);
         EXPECT_TRUE(validateColoring(empty, *result));
         for (auto topology :
-             {Topology::Path, Topology::Star, Topology::Complete, Topology::Cycle}) {
+            {Topology::Path, Topology::Star, Topology::Complete, Topology::Cycle}) {
             auto graph = generateGraph({7, topology, 0, 100});
             ASSERT_TRUE(graph);
             auto colored = colorGraph(*graph, algorithm);
             ASSERT_TRUE(colored);
             EXPECT_TRUE(validateColoring(*graph, *colored));
             const auto expected = topology == Topology::Complete ? 7u
-                                  : topology == Topology::Cycle  ? 3u
+                : topology == Topology::Cycle                    ? 3u
                                                                  : 2u;
             EXPECT_EQ(colored->colorCount, expected);
         }
@@ -279,7 +286,8 @@ TEST(Generator, ReproducibilityLimitsAndProbabilityExtremes) {
 
 TEST(Coloring, GreedyPassUsesProvidedOrderAndRejectsInvalidPermutations) {
     Graph graph;
-    for (int i = 0; i < 4; ++i) ASSERT_TRUE(graph.addVertex({""}));
+    for (int i = 0; i < 4; ++i)
+        ASSERT_TRUE(graph.addVertex({""}));
     ASSERT_TRUE(graph.addEdge(0, 2));
     ASSERT_TRUE(graph.addEdge(2, 3));
     ASSERT_TRUE(graph.addEdge(3, 1));
@@ -322,8 +330,8 @@ TEST(Catalogs, EntriesHaveUniqueIdsNamesAndCallableImplementations) {
         if (entry.minimumVertexCount > 0) {
             EXPECT_FALSE(generateGraph({entry.minimumVertexCount - 1, entry.id, 0.5, 42}));
         }
-        auto invalidProbability = generateGraph(
-            {5, entry.id, std::numeric_limits<double>::quiet_NaN(), 42});
+        auto invalidProbability =
+            generateGraph({5, entry.id, std::numeric_limits<double>::quiet_NaN(), 42});
         EXPECT_EQ(invalidProbability.has_value(), !entry.usesRandomParameters);
     }
 }
@@ -340,9 +348,12 @@ static_assert(std::has_virtual_destructor_v<UndirectedGraphBase<int>>);
 static_assert(!std::is_copy_constructible_v<Graph>);
 static_assert(std::is_nothrow_move_constructible_v<Graph>);
 static_assert(std::is_nothrow_move_assignable_v<WeightedUndirectedGraph<int, std::string>>);
-static_assert(std::is_const_v<std::remove_reference_t<decltype(std::declval<const Graph&>().vertex(0)->get())>>);
-static_assert(std::is_const_v<std::remove_reference_t<decltype(std::declval<const Graph&>().edge(0)->get())>>);
-static_assert(std::is_const_v<std::remove_reference_t<decltype(std::declval<const Graph&>().neighbors(0)->get())>>);
+static_assert(std::is_const_v<
+    std::remove_reference_t<decltype(std::declval<const Graph&>().vertex(0)->get())>>);
+static_assert(std::is_const_v<
+    std::remove_reference_t<decltype(std::declval<const Graph&>().edge(0)->get())>>);
+static_assert(std::is_const_v<
+    std::remove_reference_t<decltype(std::declval<const Graph&>().neighbors(0)->get())>>);
 
 template <VertexDataType T>
 void expectGraphConsistency(const UndirectedGraphBase<T>& graph) {
@@ -351,7 +362,9 @@ void expectGraphConsistency(const UndirectedGraphBase<T>& graph) {
     ASSERT_EQ(ids.size(), graph.vertexCount());
     for (std::size_t i = 0; i < ids.size(); ++i) {
         const auto id = ids[i];
-        if (i) { EXPECT_LT(ids[i - 1], id); }
+        if (i) {
+            EXPECT_LT(ids[i - 1], id);
+        }
         ASSERT_TRUE(graph.vertex(id));
         EXPECT_EQ(graph.vertex(id)->get().id, id);
         const auto& list = graph.neighbors(id)->get();
@@ -362,7 +375,7 @@ void expectGraphConsistency(const UndirectedGraphBase<T>& graph) {
             ASSERT_TRUE(graph.edge(adjacent.edgeId));
             const auto& edge = graph.edge(adjacent.edgeId)->get();
             EXPECT_TRUE((edge.firstVertexId == id && edge.secondVertexId == adjacent.neighborId) ||
-                        (edge.secondVertexId == id && edge.firstVertexId == adjacent.neighborId));
+                (edge.secondVertexId == id && edge.firstVertexId == adjacent.neighborId));
             ASSERT_TRUE(graph.edgeId(adjacent.neighborId, id));
             EXPECT_EQ(*graph.edgeId(adjacent.neighborId, id), adjacent.edgeId);
         }
@@ -371,7 +384,9 @@ void expectGraphConsistency(const UndirectedGraphBase<T>& graph) {
     auto edges = graph.edgeIds();
     EXPECT_EQ(edges.size(), graph.edgeCount());
     for (std::size_t i = 0; i < edges.size(); ++i) {
-        if (i) { EXPECT_LT(edges[i - 1], edges[i]); }
+        if (i) {
+            EXPECT_LT(edges[i - 1], edges[i]);
+        }
         const auto& edge = graph.edge(edges[i])->get();
         EXPECT_EQ(edge.id, edges[i]);
         EXPECT_EQ(*graph.edgeId(edge.firstVertexId, edge.secondVertexId), edge.id);
@@ -380,7 +395,8 @@ void expectGraphConsistency(const UndirectedGraphBase<T>& graph) {
 
 TEST(Graph, IsolatedAndIncidentVertexRemovalPreservesIdentifiersAndIndexes) {
     UnweightedUndirectedGraph<int> graph;
-    for (int i = 0; i < 7; ++i) ASSERT_TRUE(graph.addVertex(i * 10));
+    for (int i = 0; i < 7; ++i)
+        ASSERT_TRUE(graph.addVertex(i * 10));
     const auto first = *graph.addEdge(0, 2);
     const auto removed = *graph.addEdge(2, 4);
     const auto last = *graph.addEdge(4, 6);
@@ -409,14 +425,18 @@ TEST(Graph, IsolatedAndIncidentVertexRemovalPreservesIdentifiersAndIndexes) {
 
 TEST(Graph, RepeatedDenseCompactionKeepsEveryIdentifierResolvable) {
     UnweightedUndirectedGraph<int> graph;
-    for (int i = 0; i < 32; ++i) ASSERT_TRUE(graph.addVertex(i));
+    for (int i = 0; i < 32; ++i)
+        ASSERT_TRUE(graph.addVertex(i));
     for (VertexId i = 0; i < 32; ++i)
         for (VertexId j = i + 1; j < 32; ++j)
-            if ((i + j) % 3 == 0) { ASSERT_TRUE(graph.addEdge(i, j)); }
+            if ((i + j) % 3 == 0) {
+                ASSERT_TRUE(graph.addEdge(i, j));
+            }
     for (VertexId i = 1; i < 32; i += 2) {
         ASSERT_TRUE(graph.removeVertex(i));
         expectGraphConsistency<int>(graph);
-        for (const auto id : graph.vertexIds()) EXPECT_EQ(graph.vertex(id)->get().data, static_cast<int>(id));
+        for (const auto id : graph.vertexIds())
+            EXPECT_EQ(graph.vertex(id)->get().data, static_cast<int>(id));
     }
     const auto edges = graph.edgeIds();
     for (std::size_t i = 0; i < edges.size(); i += 2) {
@@ -427,7 +447,8 @@ TEST(Graph, RepeatedDenseCompactionKeepsEveryIdentifierResolvable) {
 
 TEST(Graph, ClearAndMoveKeepHighWaterMarksAndAllowReuse) {
     Graph source;
-    for (int i = 0; i < 4; ++i) ASSERT_TRUE(source.addVertex({""}));
+    for (int i = 0; i < 4; ++i)
+        ASSERT_TRUE(source.addVertex({""}));
     const auto edge = *source.addEdge(0, 3);
     ASSERT_TRUE(source.removeVertex(1));
     Graph moved(std::move(source));
@@ -462,7 +483,8 @@ TEST(Graph, ExhaustedCountersNeverWrapAcrossClearOrMove) {
     ASSERT_TRUE(edge);
     EXPECT_EQ(*edge, maximum);
     ASSERT_TRUE(graph.removeEdge(*edge));
-    EXPECT_EQ(graph.addEdge(maximum - 1, maximum).error().code, GraphErrorCode::IdentifierExhausted);
+    EXPECT_EQ(
+        graph.addEdge(maximum - 1, maximum).error().code, GraphErrorCode::IdentifierExhausted);
     EXPECT_EQ(graph.edgeCount(), 0);
     auto moved = std::move(graph);
     rejected = graph.addVertex(4);
@@ -479,7 +501,10 @@ TEST(Graph, ExhaustedCountersNeverWrapAcrossClearOrMove) {
 
 struct NonNumericWeight {
     std::unique_ptr<std::string> text;
-    explicit NonNumericWeight(std::string value) : text(std::make_unique<std::string>(std::move(value))) {}
+
+    explicit NonNumericWeight(std::string value)
+        : text(std::make_unique<std::string>(std::move(value))) {}
+
     NonNumericWeight(NonNumericWeight&&) noexcept = default;
     NonNumericWeight& operator=(NonNumericWeight&&) noexcept = default;
 };
@@ -510,7 +535,8 @@ TEST(WeightedGraph, StoresMoveOnlyNonDefaultNonNumericWeightsAndColorsThroughBas
 
 TEST(WeightedGraph, RemovesWeightsViaBaseForEdgesVerticesAndClear) {
     WeightedUndirectedGraph<int, std::string> graph;
-    for (int i = 0; i < 5; ++i) ASSERT_TRUE(graph.addVertex(i));
+    for (int i = 0; i < 5; ++i)
+        ASSERT_TRUE(graph.addVertex(i));
     const auto a = *graph.addEdge(0, 1, "a");
     const auto b = *graph.addEdge(1, 2, "b");
     const auto c = *graph.addEdge(2, 3, "c");
@@ -537,13 +563,15 @@ TEST(WeightedGraph, RemovesWeightsViaBaseForEdgesVerticesAndClear) {
 
 struct ObservedWeight {
     std::shared_ptr<int> lifetime;
+
     explicit ObservedWeight(std::shared_ptr<int> token) : lifetime(std::move(token)) {}
 };
 
 TEST(WeightedGraph, DeletionClearAndPolymorphicDestructionReleaseActualWeights) {
     auto token = std::make_shared<int>(0);
     auto graph = std::make_unique<WeightedUndirectedGraph<int, ObservedWeight>>();
-    for (int i = 0; i < 3; ++i) ASSERT_TRUE(graph->addVertex(i));
+    for (int i = 0; i < 3; ++i)
+        ASSERT_TRUE(graph->addVertex(i));
     const auto a = *graph->addEdge(0, 1, ObservedWeight(token));
     const auto b = *graph->addEdge(1, 2, ObservedWeight(token));
     EXPECT_EQ(token.use_count(), 3);
@@ -584,7 +612,8 @@ TEST(WeightedGraph, MoveConstructionAssignmentAndSourceReusePreserveWeights) {
 
 TEST(Coloring, GappedIdentifiersAndTieBreakingAfterCompaction) {
     Graph graph;
-    for (int i = 0; i < 8; ++i) ASSERT_TRUE(graph.addVertex({std::to_string(i)}));
+    for (int i = 0; i < 8; ++i)
+        ASSERT_TRUE(graph.addVertex({std::to_string(i)}));
     ASSERT_TRUE(graph.removeVertex(1));
     ASSERT_TRUE(graph.removeVertex(3));
     ASSERT_TRUE(graph.removeVertex(5));
@@ -627,7 +656,8 @@ TEST(Coloring, GappedIdentifiersAndTieBreakingAfterCompaction) {
 TEST(Generator, TopologyCallbacksUseExistingIdsWithGaps) {
     for (const auto& entry : topologyCatalog) {
         Graph graph;
-        for (int i = 0; i < 8; ++i) ASSERT_TRUE(graph.addVertex({""}));
+        for (int i = 0; i < 8; ++i)
+            ASSERT_TRUE(graph.addVertex({""}));
         ASSERT_TRUE(graph.removeVertex(1));
         ASSERT_TRUE(graph.removeVertex(3));
         ASSERT_TRUE(graph.removeVertex(5));
@@ -642,7 +672,8 @@ TEST(Generator, TopologyCallbacksUseExistingIdsWithGaps) {
 TEST(Generator, TopologyCallbacksRejectMismatchedCountsBeforeAddingEdges) {
     for (const auto& entry : topologyCatalog) {
         Graph graph;
-        for (int i = 0; i < 5; ++i) ASSERT_TRUE(graph.addVertex({""}));
+        for (int i = 0; i < 5; ++i)
+            ASSERT_TRUE(graph.addVertex({""}));
         ASSERT_TRUE(graph.removeVertex(1));
         ASSERT_TRUE(graph.removeVertex(3));
         const auto nextEdgeId = graph.edgeIdCounter().nextId;

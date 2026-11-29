@@ -11,7 +11,8 @@ Result<VertexId> GraphApplication::addVertex(std::string label) {
         return std::unexpected(sizeValidation.error());
     }
     auto id = graph_.addVertex({std::move(label)});
-    if (id) handleGraphChange();
+    if (id)
+        handleGraphChange();
     return id;
 }
 
@@ -20,7 +21,8 @@ Result<void> GraphApplication::setVertexData(VertexId id, std::string label) {
         return failure(GraphErrorCode::InvalidParameters, "Vertex labels must occupy one line.");
     }
     auto result = graph_.setVertexData(id, {std::move(label)});
-    if (result) handleGraphChange();
+    if (result)
+        handleGraphChange();
     return result;
 }
 
@@ -33,7 +35,8 @@ Result<void> GraphApplication::addEdge(VertexId first, VertexId second) {
     if (result) {
         handleGraphChange();
     }
-    if (!result) return std::unexpected(result.error());
+    if (!result)
+        return std::unexpected(result.error());
     return {};
 }
 
@@ -47,7 +50,8 @@ Result<void> GraphApplication::removeEdge(VertexId first, VertexId second) {
 
 Result<void> GraphApplication::removeVertex(VertexId id) {
     auto result = graph_.removeVertex(id);
-    if (result) handleGraphChange();
+    if (result)
+        handleGraphChange();
     return result;
 }
 
@@ -103,8 +107,8 @@ Result<void> GraphApplication::compareAlgorithms(std::size_t repetitionCount) {
 }
 
 Result<void> GraphApplication::compareSizeSeries(const GenerationParameters& parameters,
-                                                std::size_t seriesPointCount,
-                                                std::size_t repetitionCount) {
+    std::size_t seriesPointCount,
+    std::size_t repetitionCount) {
     auto result = ::compareSizeSeries(parameters, seriesPointCount, repetitionCount);
     if (!result) {
         return std::unexpected(result.error());

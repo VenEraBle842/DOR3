@@ -59,8 +59,8 @@ Result<void> buildRandomEdges(Graph& graph, const GenerationParameters& paramete
     const auto ids = graph.vertexIds();
     std::mt19937 random(parameters.seed);
     // Прямое преобразование обеспечивает воспроизводимость в различных реализациях
-    constexpr auto randomRange = static_cast<double>(std::mt19937::max()) -
-                                 static_cast<double>(std::mt19937::min()) + 1.0;
+    constexpr auto randomRange =
+        static_cast<double>(std::mt19937::max()) - static_cast<double>(std::mt19937::min()) + 1.0;
     const auto threshold = parameters.edgeProbability * randomRange;
     for (std::size_t first = 0; first < ids.size(); ++first) {
         for (std::size_t second = first + 1; second < ids.size(); ++second) {
@@ -76,9 +76,11 @@ Result<void> buildRandomEdges(Graph& graph, const GenerationParameters& paramete
 }
 
 template <class TBuilder>
-Result<void> buildTopologyEdges(Graph& graph, const GenerationParameters& parameters, TBuilder builder) {
+Result<void> buildTopologyEdges(
+    Graph& graph, const GenerationParameters& parameters, TBuilder builder) {
     if (graph.vertexCount() != parameters.vertexCount) {
-        return failure(GraphErrorCode::InvalidParameters, "Topology vertex count differs from graph size.");
+        return failure(
+            GraphErrorCode::InvalidParameters, "Topology vertex count differs from graph size.");
     }
     return builder(graph, parameters);
 }
@@ -116,14 +118,15 @@ Result<void> validateGenerationParameters(const GenerationParameters& parameters
     if (parameters.vertexCount < topology.minimumVertexCount ||
         parameters.vertexCount > ApplicationLimits::maxGeneratedVertices) {
         return failure(GraphErrorCode::InvalidParameters,
-                       std::string(topology.displayName) + " supports " +
-                           std::to_string(topology.minimumVertexCount) + ".." +
-                           std::to_string(ApplicationLimits::maxGeneratedVertices) + " vertices.");
+            std::string(topology.displayName) + " supports " +
+                std::to_string(topology.minimumVertexCount) + ".." +
+                std::to_string(ApplicationLimits::maxGeneratedVertices) + " vertices.");
     }
     if (topology.usesRandomParameters &&
-        (!std::isfinite(parameters.edgeProbability) ||
-         parameters.edgeProbability < 0 || parameters.edgeProbability > 1)) {
-        return failure(GraphErrorCode::InvalidParameters, "Probability must be finite and within 0..1.");
+        (!std::isfinite(parameters.edgeProbability) || parameters.edgeProbability < 0 ||
+            parameters.edgeProbability > 1)) {
+        return failure(
+            GraphErrorCode::InvalidParameters, "Probability must be finite and within 0..1.");
     }
     return {};
 }

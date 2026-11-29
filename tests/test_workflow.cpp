@@ -14,8 +14,8 @@ protected:
 
     void SetUp() override {
         folder = std::filesystem::temp_directory_path() /
-                 ("dor3-tests-" +
-                  std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+            ("dor3-tests-" +
+                std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
         ASSERT_TRUE(std::filesystem::create_directory(folder));
     }
 
@@ -33,17 +33,17 @@ protected:
 
 TEST(Storage, RejectsMalformedAndTruncatedInput) {
     for (const auto* text : {"",
-                             "DOR3_GRAPH 2\n0 0\n",
-                             "DOR3_GRAPH 2\n-1 0 0 0 0 0\n",
-                             "DOR3_GRAPH 2\n2 1 2 0 1 0\n0 \"a\"\n1 \"b\"\n0 0 0\n",
-                             "DOR3_GRAPH 2\n2 1 2 0 1 0\n0 \"a\"\n1 \"b\"\n0 0 2\n",
-                             "DOR3_GRAPH 2\n1 0 1 0 0 0\n0 not quoted\n",
-                             "DOR3_GRAPH 2\n1 0 1 0 0 0\n0 \"unclosed\n",
-                             "DOR3_GRAPH 2\n0 0 0 0 0 0\nextra\n",
-                             "DOR3_GRAPH 2\n1 0 1 0 0 0 extra\n",
-                             "DOR3_GRAPH 2\n1 0 1 0 0 0\n0 \"a\rb\"\n",
-                             "DOR3_GRAPH 2\n2 2 2 0 2 0\n0 \"a\"\n1 \"b\"\n0 0 1\n1 1 0\n",
-                             "DOR3_GRAPH 2\n1 1 1 0 1 0\n0 \"a\"\n"}) {
+             "DOR3_GRAPH 2\n0 0\n",
+             "DOR3_GRAPH 2\n-1 0 0 0 0 0\n",
+             "DOR3_GRAPH 2\n2 1 2 0 1 0\n0 \"a\"\n1 \"b\"\n0 0 0\n",
+             "DOR3_GRAPH 2\n2 1 2 0 1 0\n0 \"a\"\n1 \"b\"\n0 0 2\n",
+             "DOR3_GRAPH 2\n1 0 1 0 0 0\n0 not quoted\n",
+             "DOR3_GRAPH 2\n1 0 1 0 0 0\n0 \"unclosed\n",
+             "DOR3_GRAPH 2\n0 0 0 0 0 0\nextra\n",
+             "DOR3_GRAPH 2\n1 0 1 0 0 0 extra\n",
+             "DOR3_GRAPH 2\n1 0 1 0 0 0\n0 \"a\rb\"\n",
+             "DOR3_GRAPH 2\n2 2 2 0 2 0\n0 \"a\"\n1 \"b\"\n0 0 1\n1 1 0\n",
+             "DOR3_GRAPH 2\n1 1 1 0 1 0\n0 \"a\"\n"}) {
         std::istringstream input(text);
         EXPECT_FALSE(readGraph(input)) << text;
     }
@@ -78,8 +78,7 @@ TEST(Storage, RejectsSignedOverflowingAndPartialNumbersInEveryField) {
             EXPECT_FALSE(readGraph(input)) << file;
         }
     }
-    std::istringstream extraEdgeField(
-        "DOR3_GRAPH 2\n2 1 2 0 1 0\n0 \"a\"\n1 \"b\"\n0 0 1 extra\n");
+    std::istringstream extraEdgeField("DOR3_GRAPH 2\n2 1 2 0 1 0\n0 \"a\"\n1 \"b\"\n0 0 1 extra\n");
     EXPECT_FALSE(readGraph(extraEdgeField));
 }
 
@@ -178,13 +177,16 @@ TEST(GraphApplication, EdgeLimitRejectsNewEdgeWithoutInvalidatingColoring) {
         ASSERT_TRUE(application.addVertex(""));
     }
     // Ребра распределены по вершинам, чтобы граничный тест оставался разреженным
-    constexpr auto neighborsPerVertex = ApplicationLimits::maxEdges / ApplicationLimits::maxVertices + 1;
+    constexpr auto neighborsPerVertex =
+        ApplicationLimits::maxEdges / ApplicationLimits::maxVertices + 1;
     for (VertexId first = 0; first < ApplicationLimits::maxVertices &&
-                             application.graph().edgeCount() < ApplicationLimits::maxEdges; ++first) {
+        application.graph().edgeCount() < ApplicationLimits::maxEdges;
+        ++first) {
         for (std::size_t offset = 1; offset <= neighborsPerVertex &&
-                                     application.graph().edgeCount() < ApplicationLimits::maxEdges;
-             ++offset) {
-            ASSERT_TRUE(application.addEdge(first, (first + offset) % ApplicationLimits::maxVertices));
+            application.graph().edgeCount() < ApplicationLimits::maxEdges;
+            ++offset) {
+            ASSERT_TRUE(
+                application.addEdge(first, (first + offset) % ApplicationLimits::maxVertices));
         }
     }
     ASSERT_EQ(application.graph().edgeCount(), ApplicationLimits::maxEdges);
@@ -251,13 +253,13 @@ TEST_F(FilesTest, ComparisonAndCsvAndFailedComparisonPreserveResults) {
     EXPECT_EQ(application.benchmarkResults()[0].vertexCount, 5);
     EXPECT_EQ(application.benchmarkResults()[rowCount - 1].vertexCount, 20);
     EXPECT_EQ(application.benchmarkResults()[rowCount - 1].seed, 42);
-    ASSERT_TRUE(exportBenchmark(application.benchmarkResults(), folder / "results.csv"));
+    ASSERT_TRUE(exportBenchmarkCsv(application.benchmarkResults(), folder / "results.csv"));
     std::ifstream input(folder / "results.csv");
     std::string line;
     std::getline(input, line);
     EXPECT_EQ(line,
-              "Vertices,Edges,Algorithm,MedianMicroseconds,Colors,Repetitions,Verified,Topology,"
-              "Seed,Probability");
+        "Vertices,Edges,Algorithm,MedianMicroseconds,Colors,Repetitions,Verified,Topology,"
+        "Seed,Probability");
     std::size_t lines = 0;
     while (std::getline(input, line)) {
         EXPECT_NE(line.find(",true,"), std::string::npos);
@@ -269,16 +271,17 @@ TEST_F(FilesTest, ComparisonAndCsvAndFailedComparisonPreserveResults) {
     EXPECT_EQ(application.benchmarkResults().size(), rowCount);
     EXPECT_FALSE(application.compareAlgorithms(ApplicationLimits::maxRepetitionCount + 1));
     EXPECT_FALSE(application.compareSizeSeries({2000, Topology::Complete, 0, 1}, 1, 0));
-    EXPECT_FALSE(application.compareSizeSeries({20, Topology::Path, 0, 1}, 4,
-                                           ApplicationLimits::maxRepetitionCount + 1));
+    EXPECT_FALSE(application.compareSizeSeries(
+        {20, Topology::Path, 0, 1}, 4, ApplicationLimits::maxRepetitionCount + 1));
     EXPECT_EQ(application.benchmarkResults().size(), rowCount);
     ArraySequence<BenchmarkResult> empty;
-    EXPECT_TRUE(exportBenchmark(empty, folder / "empty.csv"));
+    EXPECT_TRUE(exportBenchmarkCsv(empty, folder / "empty.csv"));
 }
 
 TEST(Storage, GappedVertexAndEdgeIdsAndDeletedHighWaterMarksRoundTrip) {
     Graph graph;
-    for (int i = 0; i < 6; ++i) ASSERT_TRUE(graph.addVertex({"label " + std::to_string(i)}));
+    for (int i = 0; i < 6; ++i)
+        ASSERT_TRUE(graph.addVertex({"label " + std::to_string(i)}));
     const auto a = *graph.addEdge(0, 2);
     const auto b = *graph.addEdge(2, 4);
     const auto c = *graph.addEdge(4, 5);
@@ -335,8 +338,7 @@ TEST(Storage, PreservesEmptyClearedAndExhaustedIdentifierState) {
 }
 
 TEST(Storage, RejectsInvalidIdsOrderingAndHighWaterMarks) {
-    for (const auto* file : {
-             "DOR3_GRAPH 2\n2 0 4 0 0 0\n2 \"a\"\n2 \"duplicate\"\n",
+    for (const auto* file : {"DOR3_GRAPH 2\n2 0 4 0 0 0\n2 \"a\"\n2 \"duplicate\"\n",
              "DOR3_GRAPH 2\n2 0 4 0 0 0\n3 \"a\"\n2 \"unordered\"\n",
              "DOR3_GRAPH 2\n1 0 2 0 0 0\n3 \"a\"\n",
              "DOR3_GRAPH 2\n0 0 2 1 0 0\n",
@@ -435,8 +437,8 @@ TEST_F(FilesTest, CsvEscapesCommasQuotesAndLineBreaksInTextFields) {
         std::string_view value;
         std::string_view encoded;
     };
-    constexpr TextCase cases[] = {
-        {"Path", "Path"},
+
+    constexpr TextCase cases[] = {{"Path", "Path"},
         {"Custom, topology", "\"Custom, topology\""},
         {"A \"quoted\" name", "\"A \"\"quoted\"\" name\""},
         {"first\nsecond", "\"first\nsecond\""},
@@ -455,13 +457,14 @@ TEST_F(FilesTest, CsvEscapesCommasQuotesAndLineBreaksInTextFields) {
         row.edgeProbability = 0.5;
         const ArraySequence<BenchmarkResult> rows{row};
         const auto path = folder / "escaped.csv";
-        ASSERT_TRUE(exportBenchmark(rows, path));
+        ASSERT_TRUE(exportBenchmarkCsv(rows, path));
         std::ifstream input(path);
-        const std::string contents{std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+        const std::string contents{
+            std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
         EXPECT_EQ(contents,
-                  "Vertices,Edges,Algorithm,MedianMicroseconds,Colors,Repetitions,Verified,"
-                  "Topology,Seed,Probability\n3,2,Sequential greedy,1.5,2,1,true," +
-                      std::string(text.encoded) + ",42,0.5\n");
+            "Vertices,Edges,Algorithm,MedianMicroseconds,Colors,Repetitions,Verified,"
+            "Topology,Seed,Probability\n3,2,Sequential greedy,1.5,2,1,true," +
+                std::string(text.encoded) + ",42,0.5\n");
         expectNoTemporaryDirectories();
     }
 }

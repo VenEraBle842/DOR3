@@ -24,7 +24,7 @@ inline constexpr GraphErrorDescription graphErrorCatalog[] = {
 #undef DOR3_ERROR
 };
 static_assert(sizeof(graphErrorCatalog) / sizeof(GraphErrorDescription) ==
-              static_cast<unsigned>(GraphErrorCode::Count));
+    static_cast<unsigned>(GraphErrorCode::Count));
 
 struct GraphError {
     GraphErrorCode code;
@@ -48,6 +48,7 @@ inline std::string formatError(const GraphError& error) {
 
 inline auto failure(const ContainerError& error) {
     return failure(error.code == ContainerErrorCode::CapacityExceeded
-                       ? GraphErrorCode::LimitExceeded : GraphErrorCode::Unexpected,
-                   formatError(error));
+            ? GraphErrorCode::LimitExceeded
+            : GraphErrorCode::Unexpected,
+        formatError(error));
 }

@@ -26,8 +26,8 @@ struct TemporaryDirectory {
 static Result<std::filesystem::path> createTemporaryDirectory(const std::filesystem::path& target) {
     const auto timestamp = std::chrono::steady_clock::now().time_since_epoch().count();
     for (int attempt = 0; attempt < maxTemporaryDirectoryAttempts; ++attempt) {
-        const auto path = target.parent_path() / (".dor3-write-" + std::to_string(timestamp) + "-" +
-                                                  std::to_string(attempt));
+        const auto path = target.parent_path() /
+            (".dor3-write-" + std::to_string(timestamp) + "-" + std::to_string(attempt));
         std::error_code error;
         if (std::filesystem::create_directory(path, error)) {
             return path;
@@ -36,7 +36,8 @@ static Result<std::filesystem::path> createTemporaryDirectory(const std::filesys
             return failure(GraphErrorCode::FileWrite, target.string() + ": " + error.message());
         }
     }
-    return failure(GraphErrorCode::FileWrite, "Cannot create a temporary file for " + target.string());
+    return failure(
+        GraphErrorCode::FileWrite, "Cannot create a temporary file for " + target.string());
 }
 
 static bool readUnsigned(std::istream& input, std::size_t& value) {
@@ -55,7 +56,8 @@ Result<Graph> readGraph(std::istream& input) {
         line.pop_back();
     }
     if (!input || line != graphFileHeader) {
-        return failure(GraphErrorCode::FileRead, "Expected " + std::string(graphFileHeader) + " header.");
+        return failure(
+            GraphErrorCode::FileRead, "Expected " + std::string(graphFileHeader) + " header.");
     }
     std::size_t vertices = 0, edges = 0;
     if (!std::getline(input, line)) {
@@ -79,7 +81,8 @@ Result<Graph> readGraph(std::istream& input) {
     for (std::size_t i = 0; i < vertices; ++i) {
         std::string label;
         if (!std::getline(input, line)) {
-            return failure(GraphErrorCode::FileRead, "Missing vertex at index " + std::to_string(i));
+            return failure(
+                GraphErrorCode::FileRead, "Missing vertex at index " + std::to_string(i));
         }
         std::istringstream record(line);
         VertexId id = 0;
@@ -89,8 +92,8 @@ Result<Graph> readGraph(std::istream& input) {
         record >> std::ws;
         if (record.peek() != '"' || !(record >> std::quoted(label)) || !(record >> std::ws).eof() ||
             label.find_first_of("\r\n") != std::string::npos) {
-            return failure(GraphErrorCode::FileRead,
-                           "Invalid quoted label at vertex " + std::to_string(i));
+            return failure(
+                GraphErrorCode::FileRead, "Invalid quoted label at vertex " + std::to_string(i));
         }
         auto added = graph.addVertexWithId(id, {std::move(label)});
         if (!added) {
@@ -112,7 +115,7 @@ Result<Graph> readGraph(std::istream& input) {
         auto added = graph.addEdgeWithId(id, first, second);
         if (!added) {
             return failure(GraphErrorCode::FileRead,
-                           "Edge " + std::to_string(i) + ": " + formatError(added.error()));
+                "Edge " + std::to_string(i) + ": " + formatError(added.error()));
         }
     }
     vertexCounter.exhausted = vertexExhausted != 0;
@@ -137,13 +140,15 @@ Result<void> writeGraph(const Graph& graph, std::ostream& output) {
     const auto vertexCounter = graph.vertexIdCounter();
     const auto edgeCounter = graph.edgeIdCounter();
     output << std::dec << std::noboolalpha << std::noshowpos << std::noshowbase;
-    output << graphFileHeader << '\n' << graph.vertexCount() << ' ' << graph.edgeCount() << ' '
-           << vertexCounter.nextId << ' ' << vertexCounter.exhausted << ' '
-           << edgeCounter.nextId << ' ' << edgeCounter.exhausted << '\n';
+    output << graphFileHeader << '\n'
+           << graph.vertexCount() << ' ' << graph.edgeCount() << ' ' << vertexCounter.nextId << ' '
+           << vertexCounter.exhausted << ' ' << edgeCounter.nextId << ' ' << edgeCounter.exhausted
+           << '\n';
     for (const auto id : graph.vertexIds()) {
         const auto& label = graph.vertex(id)->get().data.label;
         if (label.find_first_of("\r\n") != std::string::npos) {
-            return failure(GraphErrorCode::InvalidParameters, "Vertex labels must occupy one line.");
+            return failure(
+                GraphErrorCode::InvalidParameters, "Vertex labels must occupy one line.");
         }
         output << id << ' ' << std::quoted(label) << '\n';
     }
@@ -169,8 +174,8 @@ Result<Graph> loadGraph(const std::filesystem::path& path) {
     return graph;
 }
 
-Result<void> writeFile(const std::filesystem::path& path,
-                       const std::function<Result<void>(std::ostream&)>& writer) {
+Result<void> writeFile(
+    const std::filesystem::path& path, const std::function<Result<void>(std::ostream&)>& writer) {
     auto directory = createTemporaryDirectory(path);
     if (!directory) {
         return std::unexpected(directory.error());

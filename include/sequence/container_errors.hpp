@@ -4,10 +4,7 @@
 #include <expected>
 #include <string>
 
-enum class ContainerErrorCode {
-    IndexOutOfRange,
-    CapacityExceeded
-};
+enum class ContainerErrorCode { IndexOutOfRange, CapacityExceeded };
 
 struct ContainerError {
     ContainerErrorCode code;
@@ -25,8 +22,8 @@ inline auto containerFailure(ContainerErrorCode code, std::size_t requested, std
 inline std::string formatError(const ContainerError& error) {
     if (error.code == ContainerErrorCode::IndexOutOfRange) {
         return "Index " + std::to_string(error.requested) +
-               " is out of range; container size: " + std::to_string(error.size) + ".";
+            " is out of range; container size: " + std::to_string(error.size) + ".";
     }
-    return "Requested capacity " + std::to_string(error.requested) +
-           " exceeds maximum " + std::to_string(error.size) + ".";
+    return "Requested capacity " + std::to_string(error.requested) + " exceeds maximum " +
+        std::to_string(error.size) + ".";
 }
