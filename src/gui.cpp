@@ -364,7 +364,8 @@ class VertexTable final : public wxListCtrl {
 public:
     VertexTable(wxWindow* parent, const GraphApplication& application, const bool& busy)
         : wxListCtrl(
-              parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_VIRTUAL),
+              parent, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+              wxLC_REPORT | wxLC_VIRTUAL | wxLC_SINGLE_SEL),
           application_(application), busy_(busy) {
         constexpr TableColumn columns[] = {{Column::Vertex, "Vertex", 75},
             {Column::Label, "Label", 160},
@@ -379,7 +380,30 @@ public:
         SetMinSize(wxSize(350, 180));
     }
 
+    std::optional<VertexId> vertexIdAt(long row) const {
+        if (row < 0 || static_cast<std::size_t>(row) >= vertexIds_.size())
+            return std::nullopt;
+        return vertexIds_[static_cast<std::size_t>(row)];
+    }
+
+    void selectVertex(std::optional<VertexId> id, bool ensureVisible = false) {
+        const auto position = id ? findVertexPositionById(vertexIds_, *id) : std::nullopt;
+        const auto selectedRow = GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED);
+        const auto targetRow = position ? static_cast<long>(*position) : -1;
+        if (selectedRow == targetRow)
+            return;
+        if (selectedRow >= 0)
+            SetItemState(selectedRow, 0, wxLIST_STATE_SELECTED | wxLIST_STATE_FOCUSED);
+        if (targetRow >= 0) {
+            SetItemState(targetRow, wxLIST_STATE_SELECTED | wxLIST_STATE_FOCUSED,
+                wxLIST_STATE_SELECTED | wxLIST_STATE_FOCUSED);
+            if (ensureVisible)
+                EnsureVisible(targetRow);
+        }
+    }
+
     void update() {
+        selectVertex(std::nullopt);
         vertexIds_ = application_.graph().vertexIds();
         const auto count = application_.graph().vertexCount();
         processingSteps_ = ArraySequence<std::size_t>(count, 0);
@@ -487,7 +511,10 @@ class MainFrame final : public wxFrame {
     wxWeakRef<GraphCanvas> graphCanvas_;
     wxWeakRef<VertexTable> vertexTable_;
     wxWeakRef<wxStaticText> graphSummary_;
-    wxWeakRef<wxTextCtrl> vertexLabel_, firstVertexIdInput_, secondVertexIdInput_;
+    wxWeakRef<wxTextCtrl> newVertexLabel_, vertexIdInput_, vertexLabelInput_;
+    wxWeakRef<wxTextCtrl> firstVertexIdInput_, secondVertexIdInput_;
+    wxWeakRef<wxButton> applyVertexLabelButton_, removeVertexButton_;
+    std::optional<VertexId> editedVertexId_;
     wxWeakRef<wxChoice> algorithm_;
     wxWeakRef<wxSpinCtrl> repetitionCount_, seriesPointCount_;
     wxWeakRef<wxListCtrl> benchmarkTable_;
@@ -508,12 +535,33 @@ class MainFrame final : public wxFrame {
     }
 
     template <class Action>
-    void addButton(wxWindow& parent, wxSizer& sizer, const wxString& caption, Action action) {
+    wxWeakRef<wxButton> addButton(
+        wxWindow& parent, wxSizer& sizer, const wxString& caption, Action action) {
         auto item = createControl<wxButton>(parent, wxID_ANY, caption);
         sizer.Add(item.get(), 0, wxEXPAND | wxBOTTOM, 6);
         item->Bind(wxEVT_BUTTON, [this, action](wxCommandEvent&) {
             executeWithErrorHandling(action);
         });
+        return item;
+    }
+
+    void updateVertexEditor(bool reloadLabel = false) {
+        if (busy_)
+            return;
+        const auto parsed = parseNumber<VertexId>(vertexIdInput_->GetValue(), "vertex ID");
+        const auto id = parsed && graphApplication_.graph().containsVertex(*parsed)
+            ? std::optional<VertexId>(*parsed) : std::nullopt;
+        const bool changed = id != editedVertexId_;
+        if (changed || reloadLabel) {
+            vertexLabelInput_->ChangeValue(id
+                ? convertToWxString(graphApplication_.graph().vertex(*id)->get().data.label)
+                : wxString{});
+        }
+        editedVertexId_ = id;
+        vertexLabelInput_->Enable(id.has_value());
+        applyVertexLabelButton_->Enable(id.has_value());
+        removeVertexButton_->Enable(id.has_value());
+        vertexTable_->selectVertex(id, changed);
     }
 
     void refresh() {
@@ -533,6 +581,7 @@ class MainFrame final : public wxFrame {
         spanningSummary_->SetLabel(spanningSummary);
         graphCanvas_->Refresh();
         vertexTable_->update();
+        updateVertexEditor();
         wxString summary = wxString::Format("Vertices: %zu   Edges: %zu",
             graphApplication_.graph().vertexCount(),
             graphApplication_.graph().edgeCount());
@@ -682,6 +731,7 @@ class MainFrame final : public wxFrame {
             false,
             [this, path] {
                 currentPath_ = path;
+                vertexIdInput_->Clear();
             });
     }
 
@@ -709,58 +759,42 @@ class MainFrame final : public wxFrame {
         graphPanel_ = createControl<wxPanel>(notebook, wxID_ANY);
         auto root = std::make_unique<wxBoxSizer>(wxHORIZONTAL);
         auto tools = std::make_unique<wxBoxSizer>(wxVERTICAL);
-        addLabel(*graphPanel_, *tools, "Manual editing");
-        vertexLabel_ = createControl<wxTextCtrl>(*graphPanel_, wxID_ANY, "Vertex");
-        tools->Add(vertexLabel_.get(), 0, wxEXPAND | wxTOP | wxBOTTOM, 6);
-        auto vertexActions = std::make_unique<wxBoxSizer>(wxHORIZONTAL);
-        addButton(*graphPanel_, *vertexActions, "Add vertex", [this] {
-            auto result = graphApplication_.addVertex(convertToUtf8(vertexLabel_->GetValue()));
+        addLabel(*graphPanel_, *tools, "New vertex label");
+        newVertexLabel_ = createControl<wxTextCtrl>(*graphPanel_, wxID_ANY);
+        newVertexLabel_->SetHint("Label for the new vertex");
+        tools->Add(newVertexLabel_.get(), 0, wxEXPAND | wxTOP | wxBOTTOM, 6);
+        addButton(*graphPanel_, *tools, "Add vertex", [this] {
+            auto result = graphApplication_.addVertex(convertToUtf8(newVertexLabel_->GetValue()));
             if (!result) {
                 showError(result.error());
             } else {
                 refresh();
+                vertexIdInput_->SetValue(convertToWxString(std::to_string(*result)));
             }
         });
-        addButton(*graphPanel_, *vertexActions, "Set vertex label", [this] {
-            auto id = parseNumber<VertexId>(firstVertexIdInput_->GetValue(), "vertex ID");
-            if (!id) {
-                showError(id.error());
-                return;
-            }
-            auto result =
-                graphApplication_.setVertexData(*id, convertToUtf8(vertexLabel_->GetValue()));
-            if (!result) {
-                showError(result.error());
-            } else {
-                refresh();
-            }
-        });
-        addSizer(*tools, std::move(vertexActions));
-        addLabel(*graphPanel_, *tools, "Vertex actions use the first ID");
-        auto edge = std::make_unique<wxBoxSizer>(wxHORIZONTAL);
+        tools->AddSpacer(10);
+        addLabel(*graphPanel_, *tools, "Edge endpoints");
+        auto edge = std::make_unique<wxFlexGridSizer>(2, 6, 6);
+        edge->AddGrowableCol(0);
+        edge->AddGrowableCol(1);
+        addLabel(*graphPanel_, *edge, "First vertex ID");
+        addLabel(*graphPanel_, *edge, "Second vertex ID");
         firstVertexIdInput_ = createControl<wxTextCtrl>(
             *graphPanel_, wxID_ANY, "0", wxDefaultPosition, wxSize(90, -1));
         secondVertexIdInput_ = createControl<wxTextCtrl>(
             *graphPanel_, wxID_ANY, "1", wxDefaultPosition, wxSize(90, -1));
-        edge->Add(firstVertexIdInput_.get(), 1, wxRIGHT, 6);
-        edge->Add(secondVertexIdInput_.get(), 1);
-        addSizer(*tools, std::move(edge), 0, wxEXPAND | wxBOTTOM, 6);
-        addButton(*graphPanel_, *tools, "Add edge", [this] {
+        edge->Add(firstVertexIdInput_.get(), 1, wxEXPAND);
+        edge->Add(secondVertexIdInput_.get(), 1, wxEXPAND);
+        addSizer(*tools, std::move(edge), 0, wxEXPAND | wxTOP | wxBOTTOM, 6);
+        auto edgeActions = std::make_unique<wxBoxSizer>(wxHORIZONTAL);
+        addButton(*graphPanel_, *edgeActions, "Add edge", [this] {
             changeEdge(false);
         });
-        addButton(*graphPanel_, *tools, "Remove edge", [this] {
+        edgeActions->AddSpacer(6);
+        addButton(*graphPanel_, *edgeActions, "Remove edge", [this] {
             changeEdge(true);
         });
-        addButton(*graphPanel_, *tools, "Remove vertex", [this] {
-            auto id = parseNumber<VertexId>(firstVertexIdInput_->GetValue(), "vertex ID");
-            if (!id) {
-                showError(id.error());
-                return;
-            }
-            runBackgroundTask([this, id = *id] {
-                return graphApplication_.removeVertex(id);
-            });
-        });
+        addSizer(*tools, std::move(edgeActions));
         tools->AddSpacer(10);
         addLabel(*graphPanel_, *tools, "Generate graph");
         tools->AddSpacer(8);
@@ -781,6 +815,7 @@ class MainFrame final : public wxFrame {
                 false,
                 [this] {
                     currentPath_.clear();
+                    vertexIdInput_->Clear();
                 });
         });
         tools->AddSpacer(10);
@@ -819,8 +854,66 @@ class MainFrame final : public wxFrame {
         view->Add(graphSummary_.get(), 0, wxBOTTOM, 8);
         graphCanvas_ = createControl<GraphCanvas>(*graphPanel_, graphApplication_, busy_);
         view->Add(graphCanvas_.get(), 3, wxEXPAND | wxBOTTOM, 8);
+        auto editor = std::make_unique<wxStaticBoxSizer>(wxVERTICAL, graphPanel_.get(), "Edit vertex");
+        auto& editorParent = *editor->GetStaticBox();
+        auto target = std::make_unique<wxBoxSizer>(wxHORIZONTAL);
+        addLabel(editorParent, *target, "Vertex ID", wxALIGN_CENTER_VERTICAL | wxRIGHT);
+        vertexIdInput_ = createControl<wxTextCtrl>(
+            editorParent, wxID_ANY, "", wxDefaultPosition, wxSize(85, -1));
+        vertexIdInput_->SetHint("ID");
+        vertexIdInput_->SetToolTip("Enter an existing vertex ID, or select a row in the table.");
+        target->Add(vertexIdInput_.get(), 0, wxRIGHT, 12);
+        addLabel(editorParent, *target, "or select a row below.", wxALIGN_CENTER_VERTICAL);
+        addSizer(*editor, std::move(target), 0, wxEXPAND | wxTOP, 6);
+        auto fields = std::make_unique<wxBoxSizer>(wxHORIZONTAL);
+        addLabel(editorParent, *fields, "Label", wxALIGN_CENTER_VERTICAL | wxRIGHT);
+        vertexLabelInput_ = createControl<wxTextCtrl>(editorParent, wxID_ANY);
+        fields->Add(vertexLabelInput_.get(), 1, wxRIGHT, 8);
+        applyVertexLabelButton_ = addButton(editorParent, *fields, "Apply label", [this] {
+            if (!editedVertexId_)
+                return;
+            auto result = graphApplication_.setVertexData(
+                *editedVertexId_, convertToUtf8(vertexLabelInput_->GetValue()));
+            if (!result)
+                showError(result.error());
+            else {
+                updateVertexEditor(true);
+                refresh();
+            }
+        });
+        fields->AddSpacer(6);
+        removeVertexButton_ = addButton(editorParent, *fields, "Remove vertex", [this] {
+            if (!editedVertexId_)
+                return;
+            runBackgroundTask(
+                [this, id = *editedVertexId_] {
+                    return graphApplication_.removeVertex(id);
+                },
+                false,
+                [this] {
+                    vertexIdInput_->Clear();
+                });
+        });
+        addSizer(*editor, std::move(fields), 0, wxEXPAND | wxTOP, 6);
+        addSizer(*view, std::move(editor), 0, wxEXPAND | wxBOTTOM, 8);
         vertexTable_ = createControl<VertexTable>(*graphPanel_, graphApplication_, busy_);
         view->Add(vertexTable_.get(), 2, wxEXPAND);
+        vertexIdInput_->Bind(wxEVT_TEXT, [this](wxCommandEvent&) {
+            executeWithErrorHandling([this] {
+                updateVertexEditor();
+            });
+        });
+        vertexTable_->Bind(wxEVT_LIST_ITEM_SELECTED, [this](wxListEvent& event) {
+            if (busy_)
+                return;
+            executeWithErrorHandling([&] {
+                const auto id = vertexTable_->vertexIdAt(event.GetIndex());
+                if (id) {
+                    vertexIdInput_->ChangeValue(convertToWxString(std::to_string(*id)));
+                    updateVertexEditor();
+                }
+            });
+        });
         addSizer(*root, std::move(view), 1, wxEXPAND | wxALL, 12);
         graphPanel_->SetSizer(root.release());
         notebook.AddPage(graphPanel_.get(), "Graph");
@@ -1054,6 +1147,7 @@ public:
                     if (confirmReplacement()) {
                         graphApplication_.clear();
                         currentPath_.clear();
+                        vertexIdInput_->Clear();
                         refresh();
                     }
                 });
