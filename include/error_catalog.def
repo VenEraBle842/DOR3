@@ -11,3 +11,5 @@ DOR3_ERROR(FileRead, "Cannot read graph file.", "Check the path and file format.
 DOR3_ERROR(FileWrite, "Cannot save file.", "Check the path and directory permissions.")
 DOR3_ERROR(Unexpected, "Unexpected operation failure.", "Check available memory and try a smaller graph.")
 DOR3_ERROR(IdentifierExhausted, "Identifier space is exhausted.", "Create another graph instance.")
+DOR3_ERROR(InvalidDijkstraWeight, "Dijkstra requires finite non-negative weights.", "Use zero or positive finite weights.")
+DOR3_ERROR(DistanceOverflow, "A shortest-path distance exceeds the weight type range.", "Use smaller weights or a wider weight type.")

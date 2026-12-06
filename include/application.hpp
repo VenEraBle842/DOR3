@@ -5,7 +5,7 @@
 class GraphApplication {
     Graph graph_;
     std::optional<ColoringResult> coloring_;
-    ArraySequence<BenchmarkResult> benchmarkResults_;
+    ArraySequence<GraphBenchmarkResult> benchmarkResults_;
     bool modified_ = false;
 
     void handleGraphChange() {
@@ -22,7 +22,7 @@ public:
         return coloring_;
     }
 
-    const ArraySequence<BenchmarkResult>& benchmarkResults() const noexcept {
+    const ArraySequence<GraphBenchmarkResult>& benchmarkResults() const noexcept {
         return benchmarkResults_;
     }
 

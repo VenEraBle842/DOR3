@@ -8,7 +8,7 @@ inline constexpr std::size_t repetitionCount = 7;
 inline constexpr std::size_t seriesPointCount = 4;
 }
 
-struct BenchmarkResult {
+struct GraphBenchmarkResult {
     std::size_t vertexCount = 0;
     std::size_t edgeCount = 0;
     ColoringAlgorithm algorithm = ColoringAlgorithm::Sequential;
@@ -20,10 +20,10 @@ struct BenchmarkResult {
     double edgeProbability = 0;
 };
 
-Result<ArraySequence<BenchmarkResult>> compareAlgorithms(
+Result<ArraySequence<GraphBenchmarkResult>> compareAlgorithms(
     const Graph& graph, std::size_t repetitionCount = BenchmarkDefaults::repetitionCount);
-Result<ArraySequence<BenchmarkResult>> compareSizeSeries(const GenerationParameters& parameters,
+Result<ArraySequence<GraphBenchmarkResult>> compareSizeSeries(const GenerationParameters& parameters,
     std::size_t seriesPointCount = BenchmarkDefaults::seriesPointCount,
     std::size_t repetitionCount = BenchmarkDefaults::repetitionCount);
 Result<void> exportBenchmarkCsv(
-    const ArraySequence<BenchmarkResult>& rows, const std::filesystem::path& path);
+    const ArraySequence<GraphBenchmarkResult>& rows, const std::filesystem::path& path);

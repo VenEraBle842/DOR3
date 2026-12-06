@@ -31,13 +31,13 @@ static Result<void> validateRepetitionCount(std::size_t repetitionCount) {
     return {};
 }
 
-Result<ArraySequence<BenchmarkResult>> compareAlgorithms(
+Result<ArraySequence<GraphBenchmarkResult>> compareAlgorithms(
     const Graph& graph, std::size_t repetitionCount) {
     auto repetitionValidation = validateRepetitionCount(repetitionCount);
     if (!repetitionValidation) {
         return std::unexpected(repetitionValidation.error());
     }
-    ArraySequence<BenchmarkResult> rows;
+    ArraySequence<GraphBenchmarkResult> rows;
     for (const auto& algorithm : coloringAlgorithmCatalog<Graph>) {
         auto warmup = algorithm.colorGraph(graph);
         if (!warmup) {
@@ -83,7 +83,7 @@ Result<ArraySequence<BenchmarkResult>> compareAlgorithms(
     return rows;
 }
 
-Result<ArraySequence<BenchmarkResult>> compareSizeSeries(const GenerationParameters& parameters,
+Result<ArraySequence<GraphBenchmarkResult>> compareSizeSeries(const GenerationParameters& parameters,
     std::size_t seriesPointCount,
     std::size_t repetitionCount) {
     auto repetitionValidation = validateRepetitionCount(repetitionCount);
@@ -107,7 +107,7 @@ Result<ArraySequence<BenchmarkResult>> compareSizeSeries(const GenerationParamet
     if (!firstValidation) {
         return std::unexpected(firstValidation.error());
     }
-    ArraySequence<BenchmarkResult> rows;
+    ArraySequence<GraphBenchmarkResult> rows;
     for (std::size_t point = 1; point <= seriesPointCount; ++point) {
         auto current = parameters;
         current.vertexCount = parameters.vertexCount * point / seriesPointCount;
@@ -133,7 +133,7 @@ Result<ArraySequence<BenchmarkResult>> compareSizeSeries(const GenerationParamet
 }
 
 Result<void> exportBenchmarkCsv(
-    const ArraySequence<BenchmarkResult>& rows, const std::filesystem::path& path) {
+    const ArraySequence<GraphBenchmarkResult>& rows, const std::filesystem::path& path) {
     return writeFile(path, [&](std::ostream& output) -> Result<void> {
         output.imbue(std::locale::classic());
         output << "Vertices,Edges,Algorithm,MedianMicroseconds,Colors,Repetitions,Verified,"

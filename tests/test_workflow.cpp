@@ -274,7 +274,7 @@ TEST_F(FilesTest, ComparisonAndCsvAndFailedComparisonPreserveResults) {
     EXPECT_FALSE(application.compareSizeSeries(
         {20, Topology::Path, 0, 1}, 4, ApplicationLimits::maxRepetitionCount + 1));
     EXPECT_EQ(application.benchmarkResults().size(), rowCount);
-    ArraySequence<BenchmarkResult> empty;
+    ArraySequence<GraphBenchmarkResult> empty;
     EXPECT_TRUE(exportBenchmarkCsv(empty, folder / "empty.csv"));
 }
 
@@ -446,7 +446,7 @@ TEST_F(FilesTest, CsvEscapesCommasQuotesAndLineBreaksInTextFields) {
         {"comma, \"quote\"\r\nnext", "\"comma, \"\"quote\"\"\r\nnext\""}};
     for (const auto& text : cases) {
         SCOPED_TRACE(text.value);
-        BenchmarkResult row;
+        GraphBenchmarkResult row;
         row.vertexCount = 3;
         row.edgeCount = 2;
         row.medianMicroseconds = 1.5;
@@ -455,7 +455,7 @@ TEST_F(FilesTest, CsvEscapesCommasQuotesAndLineBreaksInTextFields) {
         row.topology = text.value;
         row.seed = 42;
         row.edgeProbability = 0.5;
-        const ArraySequence<BenchmarkResult> rows{row};
+        const ArraySequence<GraphBenchmarkResult> rows{row};
         const auto path = folder / "escaped.csv";
         ASSERT_TRUE(exportBenchmarkCsv(rows, path));
         std::ifstream input(path);
